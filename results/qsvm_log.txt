@@ -1,0 +1,21 @@
+q=4 n=16: QSVM 0.843 | RBF 0.976 | lin 0.981 | g=2.47  [16s]
+q=4 n=32: QSVM 0.939 | RBF 0.981 | lin 0.983 | g=2.67  [33s]
+q=4 n=64: QSVM 0.969 | RBF 0.985 | lin 0.988 | g=2.78  [52s]
+q=4 n=128: QSVM 0.983 | RBF 0.988 | lin 0.991 | g=3.21  [75s]
+/home/claude/qml-medphys/src/qsvm.py:202: RuntimeWarning: Mean of empty slice
+  cell["geometric_difference_mean"] = float(np.nanmean([r["_g"] for r in runs]))
+q=4 n=398: QSVM 0.991 | RBF 0.992 | lin 0.992 | g=nan  [136s]
+q=6 n=16: QSVM 0.783 | RBF 0.982 | lin 0.983 | g=2.31  [154s]
+q=6 n=32: QSVM 0.871 | RBF 0.984 | lin 0.985 | g=3.99  [179s]
+q=6 n=64: QSVM 0.936 | RBF 0.986 | lin 0.989 | g=4.66  [204s]
+q=6 n=128: QSVM 0.969 | RBF 0.990 | lin 0.993 | g=6.39  [235s]
+/home/claude/qml-medphys/src/qsvm.py:202: RuntimeWarning: Mean of empty slice
+  cell["geometric_difference_mean"] = float(np.nanmean([r["_g"] for r in runs]))
+q=6 n=398: QSVM 0.988 | RBF 0.994 | lin 0.994 | g=nan  [320s]
+q=8 n=16: QSVM 0.714 | RBF 0.981 | lin 0.982 | g=2.83  [338s]
+q=8 n=32: QSVM 0.803 | RBF 0.984 | lin 0.986 | g=4.61  [355s]
+q=8 n=64: QSVM 0.902 | RBF 0.989 | lin 0.989 | g=7.05  [375s]
+q=8 n=128: QSVM 0.957 | RBF 0.992 | lin 0.992 | g=12.70  [398s]
+/home/claude/qml-medphys/src/qsvm.py:202: RuntimeWarning: Mean of empty slice
+  cell["geometric_difference_mean"] = float(np.nanmean([r["_g"] for r in runs]))
+q=8 n=398: QSVM 0.986 | RBF 0.993 | lin 0.993 | g=nan  [456s]

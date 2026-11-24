@@ -1,0 +1,24 @@
+H2 0.5 {'r': 0.5, 'E_FCI': -1.05516, 'E_HF': -1.043, 'E_VQE': -1.05516, 'err_VQE_mHa': 0.0, 'err_HF_mHa': 12.16352, 'E_CCSD': -1.05516, 'err_CCSD_mHa': -3e-05} [2s]
+H2 0.6 {'r': 0.6, 'E_FCI': -1.11629, 'E_HF': -1.10113, 'E_VQE': -1.11629, 'err_VQE_mHa': 0.0, 'err_HF_mHa': 15.15776, 'E_CCSD': -1.11629, 'err_CCSD_mHa': -7e-05} [3s]
+H2 0.74 {'r': 0.74, 'E_FCI': -1.13728, 'E_HF': -1.11676, 'E_VQE': -1.13728, 'err_VQE_mHa': 0.0, 'err_HF_mHa': 20.52453, 'E_CCSD': -1.13728, 'err_CCSD_mHa': -0.00016} [4s]
+H2 0.9 {'r': 0.9, 'E_FCI': -1.12056, 'E_HF': -1.09191, 'E_VQE': -1.12056, 'err_VQE_mHa': 0.0, 'err_HF_mHa': 28.64624, 'E_CCSD': -1.12056, 'err_CCSD_mHa': 0.0} [6s]
+H2 1.2 {'r': 1.2, 'E_FCI': -1.05674, 'E_HF': -1.00511, 'E_VQE': -1.05674, 'err_VQE_mHa': 0.0, 'err_HF_mHa': 51.63404, 'E_CCSD': -1.05674, 'err_CCSD_mHa': 0.0} [7s]
+H2 1.6 {'r': 1.6, 'E_FCI': -0.98347, 'E_HF': -0.88173, 'E_VQE': -0.98347, 'err_VQE_mHa': 0.0, 'err_HF_mHa': 101.74028, 'E_CCSD': -0.98347, 'err_CCSD_mHa': 0.0} [9s]
+H2 2.0 {'r': 2.0, 'E_FCI': -0.94864, 'E_HF': -0.78379, 'E_VQE': -0.94864, 'err_VQE_mHa': 1e-05, 'err_HF_mHa': 164.84846, 'E_CCSD': -0.94864, 'err_CCSD_mHa': -0.0} [10s]
+H2 2.5 {'r': 2.5, 'E_FCI': -0.93605, 'E_HF': -0.70294, 'E_VQE': -0.93605, 'err_VQE_mHa': 0.0, 'err_HF_mHa': 233.11132, 'E_CCSD': -0.93605, 'err_CCSD_mHa': 0.0} [11s]
+LiH 1.0 {'r': 1.0, 'E_FCI': -7.76862, 'E_HF': -7.76736, 'E_VQE': -7.76862, 'err_VQE_mHa': 0.0, 'err_HF_mHa': 1.25963} [17s]
+LiH 1.3 {'r': 1.3, 'E_FCI': -7.85304, 'E_HF': -7.85195, 'E_VQE': -7.85304, 'err_VQE_mHa': 0.0, 'err_HF_mHa': 1.08257} [24s]
+LiH 1.6 {'r': 1.6, 'E_FCI': -7.86292, 'E_HF': -7.86186, 'E_VQE': -7.86292, 'err_VQE_mHa': 0.0, 'err_HF_mHa': 1.05457} [31s]
+LiH 2.0 {'r': 2.0, 'E_FCI': -7.83222, 'E_HF': -7.83091, 'E_VQE': -7.83222, 'err_VQE_mHa': 0.0, 'err_HF_mHa': 1.31638} [37s]
+LiH 2.5 {'r': 2.5, 'E_FCI': -7.77421, 'E_HF': -7.77087, 'E_VQE': -7.77421, 'err_VQE_mHa': 0.0, 'err_HF_mHa': 3.33413} [46s]
+LiH 3.0 {'r': 3.0, 'E_FCI': -7.72709, 'E_HF': -7.71083, 'E_VQE': -7.72709, 'err_VQE_mHa': 3e-05, 'err_HF_mHa': 16.26307} [55s]
+/usr/local/lib/python3.13/site-packages/pennylane/devices/device_api.py:207: PennyLaneDeprecationWarning: Setting shots on device is deprecated. Please use the `set_shots` transform on the respective QNode instead.
+  warnings.warn(
+shots 1000 10.103285764338032
+shots 10000 1.8576103261470411
+shots 100000 1.013469527697941
+depol 0.0 {'measured_err_mHa': 8.237854842718662e-09, 'true_state_err_mHa': 8.237854842718662e-09}
+depol 0.001 {'measured_err_mHa': 1.8545981735460515, 'true_state_err_mHa': 0.00032037302855059124}
+depol 0.005 {'measured_err_mHa': 9.250191613342729, 'true_state_err_mHa': 0.007475108604326763}
+depol 0.01 {'measured_err_mHa': 18.444071768247916, 'true_state_err_mHa': 0.030255346574525888}
+depol 0.02 {'measured_err_mHa': 36.66738321143459, 'true_state_err_mHa': 0.11727337954492434}

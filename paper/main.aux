@@ -1,0 +1,104 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{zorlu2026}
+\citation{zorlu2026}
+\citation{pakela2020}
+\citation{bergholm2018}
+\citation{pakela2020}
+\citation{kirkpatrick1983}
+\citation{pakela2020}
+\citation{havlicek2019}
+\citation{schuld2019}
+\citation{rebentrost2014}
+\citation{street1993}
+\citation{pedregosa2011}
+\citation{shaydulin2022}
+\citation{huang2021}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{3}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Scope and honesty about limits.}{3}{section*.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}Methods}{3}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}General protocol}{3}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Quantum tunnel annealing vs simulated annealing}{3}{subsection.2.2}\protected@file@percent }
+\citation{cong2019}
+\citation{ajlouni2023}
+\citation{kingma2014}
+\citation{paszke2019}
+\citation{alpaydin1998}
+\citation{yang2023}
+\citation{peruzzo2014}
+\citation{romero2018}
+\citation{mcardle2020}
+\citation{sun2018}
+\citation{farhi2014}
+\citation{hadfield2019}
+\citation{zorlu2026}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Quantum-kernel SVM}{4}{subsection.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.4}Hybrid QCNN}{4}{subsection.2.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.5}VQE}{4}{subsection.2.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.6}QAOA for beam selection}{4}{subsection.2.6}\protected@file@percent }
+\citation{pakela2020}
+\citation{huang2021}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Results}{5}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}QTA vs simulated annealing}{5}{subsection.3.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces QTA vs SA ($N=3\times 10^5$, 30 seeds; final best objective, lower is better). ``Reached 10\%'': share of runs reaching within 10\% of the best energy found. Speed-up $=1-\text  {median iters}_{\rm  QTA}/\text  {median iters}_{\rm  SA}$ (positive = QTA faster).}}{5}{table.caption.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Median (line) and 10--90\% band of the best-so-far objective. Dotted: best energy over all runs.}}{5}{figure.caption.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}QSVM}{5}{subsection.3.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Learning curves; bands are bootstrap 95\% CIs.}}{5}{figure.caption.6}\protected@file@percent }
+\citation{zorlu2026}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Test ROC-AUC (mean of 20 splits) on Breast Cancer Wisconsin. $\Delta $AUC = QSVM $-$ RBF-SVM; $p$: Wilcoxon; ``QSVM wins'': fraction of splits where QSVM $>$ RBF-SVM. $g(K_C\|K_Q)$: geometric difference (only $n\le 200$).}}{6}{table.caption.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Hybrid QCNN}{6}{subsection.3.3}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Test accuracy (mean of 15 seeds), digits 3 vs 5 (non-medical stand-in). Parameter counts in header.}}{6}{table.caption.7}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Paired accuracy difference QCNN $-$ baseline (Wilcoxon $p$ in brackets).}}{6}{table.caption.8}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Test accuracy vs training size.}}{7}{figure.caption.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}VQE}{7}{subsection.3.4}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Energy errors relative to FCI of the same Hamiltonian (mHa; chemical accuracy 1.594~mHa).}}{7}{table.caption.10}\protected@file@percent }
+\citation{hadfield2019}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Absolute error vs FCI. VQE residuals below $10^{-4}$~mHa are optimiser tolerance (the exact-simulation floor), not physical error.}}{8}{figure.caption.11}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces Effect of sampling and gate noise on H$_2$ (0.74~\r A). Shots: true energy of the optimised state, mean $\pm $ s.d. over 5 seeds. Depolarising: value reported by the noisy device and true noiseless energy of the parameters found.}}{8}{table.caption.12}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.5}QAOA}{8}{subsection.3.5}\protected@file@percent }
+\citation{pakela2020}
+\citation{ajlouni2023}
+\citation{rahimi2026}
+\@writefile{lot}{\contentsline {table}{\numberline {7}{\ignorespaces QAOA vs classical heuristics, 30 instances, $m=12$, $k=5$. Quality: $1$ = optimal, random feasible $\approx 0.5$. ``Best of 100 shots'' is the best sample among 100 measurements.}}{9}{table.caption.13}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Solution quality vs QAOA depth.}}{9}{figure.caption.14}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Discussion}{9}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Comparison with the claims of the review.}{9}{section*.15}\protected@file@percent }
+\citation{huang2021}
+\citation{farhi2014}
+\citation{hadfield2019}
+\citation{pesah2021}
+\citation{mcclean2018}
+\bibcite{zorlu2026}{1}
+\bibcite{pakela2020}{2}
+\@writefile{toc}{\contentsline {paragraph}{Consistency with theory.}{10}{section*.16}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Limitations.}{10}{section*.17}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Next steps.}{10}{section*.18}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5}Reproducibility}{10}{section.5}\protected@file@percent }
+\bibcite{kirkpatrick1983}{3}
+\bibcite{havlicek2019}{4}
+\bibcite{schuld2019}{5}
+\bibcite{rebentrost2014}{6}
+\bibcite{huang2021}{7}
+\bibcite{shaydulin2022}{8}
+\bibcite{street1993}{9}
+\bibcite{cong2019}{10}
+\bibcite{ajlouni2023}{11}
+\bibcite{pesah2021}{12}
+\bibcite{mcclean2018}{13}
+\bibcite{peruzzo2014}{14}
+\bibcite{romero2018}{15}
+\bibcite{mcardle2020}{16}
+\bibcite{farhi2014}{17}
+\bibcite{hadfield2019}{18}
+\bibcite{rahimi2026}{19}
+\citation{zorlu2026}
+\bibcite{bergholm2018}{20}
+\bibcite{sun2018}{21}
+\bibcite{pedregosa2011}{22}
+\bibcite{paszke2019}{23}
+\bibcite{kingma2014}{24}
+\bibcite{alpaydin1998}{25}
+\bibcite{yang2023}{26}
+\gdef \@abspage@last{12}
