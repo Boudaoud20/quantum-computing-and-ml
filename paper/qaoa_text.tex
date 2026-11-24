@@ -1,0 +1,7 @@
+Penalty-based QAOA with the standard $X$ mixer was, after post-selecting on feasible bitstrings, indistinguishable from random feasible selection (quality 0.527 at every depth $p=1$--4,
+random 0.527); its only gain was to raise the feasible probability from the uniform 0.19 to 0.34--0.40. Its best-of-100-shots result (0.85--0.88) is even \emph{below} what 100 uniform random feasible draws achieve (0.928),
+because many shots are infeasible. The Hamming-weight-preserving QAOA-XY \cite{hadfield2019} is clearly better (mean quality 0.65 vs.\ 0.53; probability of the optimum $\approx0.4$--0.5\% against $1/792=0.13\%$ for uniform sampling,
+a $\sim$3--4$\times$ enrichment) but still far from SA (1.000) and greedy (0.988); the differences to both are highly significant (Wilcoxon $p<10^{-8}$, QAOA-XY $p=4$ vs SA/greedy). Its best-of-100 result (0.95--0.96) is only marginally above random best-of-100 (0.928),
+and \emph{increasing depth did not help} ($p=1\to4$: 0.645, 0.657, 0.646, 0.651), pointing to optimisation difficulty (COBYLA with 6 restarts) rather than expressivity.
+The lesson, consistent with the review's classification of annealing as the more mature route, is that the constraint handling (mixer choice) matters more than depth, and that any QAOA result must be compared with random sampling
+\emph{at the same shot budget} -- otherwise a best-of-$N$ metric overstates performance.

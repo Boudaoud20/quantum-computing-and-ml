@@ -1,0 +1,265 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\IfFileExists{lmodern.sty}{\usepackage{lmodern}\usepackage{microtype}}{}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,tabularx}
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage[hidelinks,colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\ket}[1]{\left|#1\right\rangle}
+\input{generated_tables.tex}
+
+\title{\textbf{Re-implementing and Stress-testing Quantum Algorithms\\from the Medical-Physics Literature:\\
+QTA, QSVM, Hybrid QCNN, VQE and QAOA against Matched Classical Baselines}}
+\author{}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}\noindent
+A recent systematic review of quantum computing and quantum machine learning (QML) in medical physics
+\cite{zorlu2026} reports that QML beats classical baselines in 71\% of head-to-head comparisons, while
+simultaneously warning that those comparisons are often weak, unpowered and unvalidated. We test the
+algorithmic claims directly. Five algorithm families named in the review were re-implemented from
+their original publications and compared with tuned, matched classical baselines under identical data
+splits, repeated random seeds and paired non-parametric statistics:
+quantum tunnel annealing (QTA) vs simulated annealing on a synthetic radiotherapy beamlet problem;
+a quantum-kernel SVM vs classical SVMs on the Wisconsin breast-cancer data;
+a hybrid amplitude-embedded QCNN vs CNNs/MLPs on an 8$\times$8 image task;
+the variational quantum eigensolver (VQE) on H$_2$ and LiH; and QAOA on a QUBO beam-selection problem.
+All quantum components are \emph{noiseless classical simulations} (plus emulated shot and depolarising noise), so
+the study tests whether the algorithms are \emph{competitive}, not whether hardware gives an advantage.
+In our experiments no gate-model quantum method outperformed a properly tuned classical baseline;
+the quantum kernel deficit grows with qubit count and shrinks with training-set size; QTA did not
+reproduce the reported speed-up; and a ``quantum advantage'' over a hybrid QCNN can be manufactured
+simply by choosing an under-capacity classical baseline. VQE reproduces exact (FCI) energies for two-electron systems by construction,
+but needs of order $10^5$ shots per energy evaluation to approach chemical accuracy.
+Code, data splits and all raw results are public.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+The review of Zorlu and \c{C}olak \cite{zorlu2026} surveys 133 studies and concludes that credible near-term
+advantage lies in quantum \emph{sensing} and annealing-style optimisation, whereas gate-model QML shows ``modest,
+technically fragile gains''. Its risk-of-bias analysis finds that 33\% of comparisons use a high-risk classical baseline,
+48\% report only point estimates, and only 35\% have low risk in external validation.
+That is a statement about the \emph{literature}. Here we ask a complementary, experimental question:
+\emph{if one re-implements the algorithms from their original sources and gives the classical competitor an equal
+tuning budget, does the advantage survive?}
+
+\paragraph{Scope and honesty about limits.}
+(i) Everything quantum is simulated on a classical computer; no QPU was used, so noise-free results are best-case
+for the quantum side. (ii) Clinical datasets that were not reachable from our sandbox (MedMNIST, the clinical SBRT
+cases of \cite{pakela2020}) are replaced by public stand-ins that are clearly labelled; this limits \emph{clinical}
+conclusions but not the algorithmic comparison. (iii) These are small problems (4--12 qubits). Absence of advantage here
+does not rule out advantage at scale, and we do not claim it does.
+
+%=====================================================================
+\section{Methods}
+%=====================================================================
+\subsection{General protocol}
+For every experiment: (a) the algorithm follows the cited primary source, with deviations stated; (b) the classical
+baseline receives a hyper-parameter search of at least the same size as the quantum method, performed on
+training data only (inner cross-validation, or tuning seeds disjoint from test seeds); (c) results are
+repeated over many seeds ($20$--$30$; $15$ for QCNN); (d) uncertainty is a percentile bootstrap 95\% CI and
+method comparisons use the paired two-sided Wilcoxon signed-rank test; (e) the simulators are unit-tested against
+PennyLane \cite{bergholm2018} circuits (\texttt{tests/}). With dozens of comparisons, isolated $p$-values near 0.05 should not
+be over-read; we highlight only large or consistent effects.
+
+\subsection{Quantum tunnel annealing vs simulated annealing}
+\textbf{Source.} Pakela et al.\ \cite{pakela2020}, built on simulated annealing \cite{kirkpatrick1983}.
+SA accepts a worse move with probability $\exp(-\Delta V/T)$. QTA replaces this by a WKB-inspired
+tunnelling form $\exp(-w\sqrt{\Delta V}/\Gamma)$, with barrier width $w$ as an extra tunable degree of
+freedom and $\Gamma(t)=\Gamma_0[1-\ln t/\ln N]$ the same logarithmic schedule as SA's temperature.
+\textbf{Implementation.} A synthetic 2-D phantom (round PTV, adjacent crescent OAR, body) with $m$ beams of 20 beamlets
+each (100 or 240 variables); non-negative beamlet weights; objective = normalised quadratic dose error to PTV, OAR and
+body terms, a second-difference smoothness penalty, and a non-convex DVH-fraction penalty (as in \cite{pakela2020}).
+Two cases mimic the paper's ``easy'' (12 beams) and ``hard'' (5 beams) plans. $N=3\times10^5$ single-beamlet moves,
+30 seeds. SA is tuned over $\Gamma_0$ (5 values); QTA over $(\Gamma_0,w)$ (25 values) on 4 disjoint seeds.
+\textbf{Deviation.} The original used clinical liver SBRT cases, a MOCVD-derived width schedule and a Savitzky--Golay
+filter; we use a fractional-power width schedule $w(t)\propto t^{1/3}[1+\sin^2(6\pi t/N)]$ (the form reported there)
+and no post-filter. Hence this tests the \emph{acceptance rule}, not the clinical numbers (46.6\%/26.8\% speed-ups).
+Since no certified optimum exists for a non-convex problem, speed is measured as iterations to reach within 10\%/25\% of the best
+energy found by any run.
+
+\subsection{Quantum-kernel SVM}
+\textbf{Source.} Havl\'{\i}\v{c}ek et al.\ \cite{havlicek2019}, Schuld and Killoran \cite{schuld2019}, Rebentrost et al.\ \cite{rebentrost2014}.
+Feature map: two repetitions of Hadamards followed by $\exp\!\big(i\sum_i x_iZ_i+i\sum_{i<j}(\pi-x_i)(\pi-x_j)Z_iZ_j\big)$;
+kernel $K(x,x')=|\langle\phi(x)|\phi(x')\rangle|^2$.
+\textbf{Data.} Breast Cancer Wisconsin (Diagnostic) \cite{street1993}, 569 samples, 30 features (public, bundled with scikit-learn \cite{pedregosa2011}).
+Standardise $\to$ PCA to $q\in\{4,6,8\}$ components (= qubits) $\to$ min--max to $[0,1]$ $\to$ multiply by a bandwidth $s\pi$ \cite{shaydulin2022},
+$s\in\{0.05,0.1,0.25,0.5,1,2\}$ chosen by inner CV together with $C$. Train sizes $\{16,32,64,128,398\}$; 20 stratified 70/30 splits.
+\textbf{Baselines} receive the same $q$-dimensional PCA features: RBF-SVM (6$\times$5 grid), linear SVM, and a 30-feature RBF-SVM for reference.
+We also emulate finite sampling (Binomial noise on kernel entries; $10^2$--$10^4$ shots) and compute the geometric difference
+$g(K_C\|K_Q)$ of Huang et al.\ \cite{huang2021} (training sizes $\le 200$ only).
+Kernels are exact statevector simulation, verified against a PennyLane circuit.
+
+\subsection{Hybrid QCNN}
+\textbf{Source.} QCNN architecture of Cong et al.\ \cite{cong2019} with amplitude embedding and hybrid read-out in the spirit of Ajlouni et al.\ \cite{ajlouni2023}
+(a simplified re-implementation, \emph{not} their circuit). 64 pixels are amplitude-embedded into 6 qubits; a convolution block (RY layer, CNOT chain, RY layer);
+pooling by controlled-RY from qubits $2k{+}1\to 2k$; a second convolution on the 3 survivors; $\langle Z\rangle$ of the 3 qubits fed to a classical linear read-out
+(25 trainable parameters). Real amplitudes only (RY, CNOT), full-batch Adam \cite{kingma2014}, 150 epochs, exact autograd simulation in PyTorch \cite{paszke2019}.
+\textbf{Baselines:} CNN with 2 channels (53 params) and 8 channels (209), MLP with 2 (133) and 16 (1057) hidden units, all trained identically.
+\textbf{Data.} \emph{Not medical}: scikit-learn's 8$\times$8 handwritten digits (3 vs 5) \cite{alpaydin1998}, because the MedMNIST \cite{yang2023} host was unreachable from the sandbox.
+The repository contains a loader for BreastMNIST so that the identical experiment can be repeated on a medical image set.
+Train sizes $\{10,20,50,100,200\}$, 15 stratified seeds.
+
+\subsection{VQE}
+\textbf{Source.} Peruzzo et al.\ \cite{peruzzo2014}; UCCSD ansatz \cite{romero2018}; review \cite{mcardle2020}. STO-3G basis, Jordan--Wigner qubit Hamiltonians from PennyLane.
+H$_2$ (4 qubits, 8 bond lengths 0.5--2.5~\AA) and LiH (2 electrons in 3 active orbitals, 6 qubits, 6 bond lengths).
+References: Hartree--Fock, CCSD (PySCF \cite{sun2018}) and exact diagonalisation (FCI) of the same qubit Hamiltonian.
+Optimiser L-BFGS-B with analytic gradients; for noisy runs COBYLA. Noise study at 0.74~\AA: finite shots ($10^3$, $10^4$, $10^5$; 5 seeds, true energy of the final parameters
+evaluated noiselessly) and per-qubit depolarising noise on a density-matrix simulator.
+\textbf{Chemical accuracy} is 1~kcal/mol $=1.594$~mHa. (The review quotes ``$\sim$1.6 kJ/mol'', which is a unit slip.)
+
+\subsection{QAOA for beam selection}
+\textbf{Source.} QAOA \cite{farhi2014}; Hamming-weight-preserving ``alternating operator ansatz'' (XY mixer) \cite{hadfield2019}; QUBO formulation of beam-angle
+optimisation as in the radiotherapy literature cited by \cite{zorlu2026}.
+\textbf{Problem.} Choose $k=5$ of $m=12$ candidate coplanar beams, with linear terms equal to each beam's standardised OAR/PTV dose ratio on the phantom, pairwise redundancy terms
+$\lambda\cos^2(\theta_i-\theta_j)$ ($\lambda=1.5$, random jitter), and a quadratic penalty for the cardinality constraint. 30 random instances, exact brute-force optimum known (792 feasible bitstrings).
+\textbf{Methods.} Standard QAOA ($X$ mixer, penalty) and QAOA-XY (Dicke start, XY ring mixer, no penalty needed), depth $p=1..4$, 6 COBYLA restarts, exact simulation.
+\textbf{Baselines:} SA over swap moves, greedy construction, random feasible sampling (expected quality, and best of 100 draws).
+\textbf{Metric:} quality $=(E_{\rm worst\,feasible}-E)/(E_{\rm worst\,feasible}-E_{\rm opt})$, $1$ = optimal, post-selected on feasible outputs for standard QAOA.
+
+%=====================================================================
+\section{Results}
+%=====================================================================
+\subsection{QTA vs simulated annealing}
+\begin{table}[h]\centering\scriptsize\setlength{\tabcolsep}{2pt}
+\tabqta
+\caption{QTA vs SA ($N=3\times10^5$, 30 seeds; final best objective, lower is better). ``Reached 10\%'': share of runs reaching within 10\% of the best energy found.
+Speed-up $=1-\text{median iters}_{\rm QTA}/\text{median iters}_{\rm SA}$ (positive = QTA faster).}
+\end{table}
+\begin{figure}[h]\centering\includegraphics[width=.85\textwidth]{../figures/qta_convergence.pdf}
+\caption{Median (line) and 10--90\% band of the best-so-far objective. Dotted: best energy over all runs.}\end{figure}
+QTA did \textbf{not} reproduce the speed-up reported in \cite{pakela2020} on our phantom. In the easy case SA converged faster and to a lower final energy; the
+difference in final energy is statistically significant in both cases, in favour of SA. In the hard case QTA reached the 5\% tolerance
+somewhat sooner when it reached it at all, but did so in only 77\% of runs (SA: 100\%), so there is no clear win. Note that QTA had 5$\times$ more tuning combinations, which if anything favours QTA.
+
+\subsection{QSVM}
+\begin{table}[h]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\tabqsvm
+\caption{Test ROC-AUC (mean of 20 splits) on Breast Cancer Wisconsin. $\Delta$AUC = QSVM $-$ RBF-SVM; $p$: Wilcoxon; ``QSVM wins'': fraction of splits where QSVM $>$ RBF-SVM.
+$g(K_C\|K_Q)$: geometric difference (only $n\le200$).}
+\end{table}
+\begin{figure}[h]\centering\includegraphics[width=\textwidth]{../figures/qsvm_learning_curves.pdf}
+\caption{Learning curves; bands are bootstrap 95\% CIs.}\end{figure}
+The tuned quantum kernel \emph{never} outperformed the RBF-SVM. The deficit is largest for few training samples and many qubits
+(8 qubits, $n=16$: $-0.27$ AUC) and shrinks to $\le0.01$ at $n=398$, where only the 4-qubit gap is not significant. This is the opposite of the ``QML helps with small training sets'' pattern cited in
+the review, and consistent with the \emph{exponential concentration} and data-dependence caveats of Huang et al.\ \cite{huang2021}: $g$ grows with qubit count (2.5 $\to$ 12.7 at $n=128$), meaning the quantum
+feature space is increasingly \emph{different} from the classical one, but being different gave no benefit on this data, where a linear classifier is already near-optimal. Finite sampling only widens the gap: at $n=128$, 4 qubits, AUC falls from 0.983 (exact kernel) to 0.911, 0.968 and 0.979 with $10^2$, $10^3$ and $10^4$ shots per kernel entry
+(8 qubits: 0.957 $\to$ 0.928, 0.947, 0.956), versus 0.988--0.992 for the RBF-SVM.
+
+\subsection{Hybrid QCNN}
+\begin{table}[h]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\tabqcnn
+\caption{Test accuracy (mean of 15 seeds), digits 3 vs 5 (non-medical stand-in). Parameter counts in header.}
+\end{table}
+\begin{table}[h]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\tabqcnnsig
+\caption{Paired accuracy difference QCNN $-$ baseline (Wilcoxon $p$ in brackets).}
+\end{table}
+\begin{figure}[h]\centering\includegraphics[width=.6\textwidth]{../figures/qcnn_digits.pdf}\caption{Test accuracy vs training size.}\end{figure}
+Against well-sized classical models the hybrid QCNN is statistically indistinguishable at $n\le20$ and \emph{slightly worse} (about 1 percentage point) than the 8-channel CNN from $n\ge50$ and than the 16-unit MLP from $n\ge100$ ($p\le0.009$). It does, however, beat the 2-unit MLP by 9--16 points on average
+(significant at $n\le20$; the MLP's variance is large at larger $n$) -- an artefact of that baseline's capacity. The QCNN has fewer parameters (25 vs 53--1057), which is a genuine
+parameter-efficiency, but parameter count is not compute cost: simulating 6 qubits costs far more than the classical models. The point for the literature is methodological:
+whether this task shows ``quantum advantage'' depends entirely on which classical baseline is reported -- the pattern flagged in the review's risk-of-bias analysis \cite{zorlu2026}.
+
+\subsection{VQE}
+\begin{table}[h]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\tabvqe
+\caption{Energy errors relative to FCI of the same Hamiltonian (mHa; chemical accuracy 1.594~mHa).}
+\end{table}
+\begin{figure}[h]\centering\includegraphics[width=.95\textwidth]{../figures/vqe_curves.pdf}\caption{Absolute error vs FCI. VQE residuals below $10^{-4}$~mHa are optimiser tolerance (the exact-simulation floor), not physical error.}\end{figure}
+\begin{table}[h]\centering\footnotesize
+\tabvqenoise
+\caption{Effect of sampling and gate noise on H$_2$ (0.74~\AA). Shots: true energy of the optimised state, mean $\pm$ s.d. over 5 seeds. Depolarising: value reported by the noisy device and true noiseless energy of the parameters found.}
+\end{table}
+Noiseless UCCSD-VQE recovers FCI to $<10^{-3}$~mHa everywhere. This is \textbf{expected by construction}: for two electrons the singles and doubles manifold spans the full CI space,
+so VQE and CCSD are both exact here and there is no discriminating power against classical CCSD. The scientifically relevant contrast is with Hartree--Fock, whose error grows from 12 to 233~mHa as H$_2$
+dissociates (static correlation) -- the regime where quantum solvers matter -- while classical CCSD is also exact for two electrons. The honest limitation is cost: at $10^3$ shots the optimised state is on average $\sim$10~mHa from FCI
+(large spread), $10^4$ shots gives $\sim$2~mHa and $10^5$ shots $1.0\pm0.7$~mHa -- on average just inside chemical accuracy (1.59~mHa), but one of five seeds ended at 2.0~mHa; the variance of the estimator, not circuit depth, is the bottleneck.
+Depolarising noise of only 0.1\% per qubit already shifts the measured energy by $\sim$1.9~mHa, above chemical accuracy, even though the optimiser still finds the right parameters.
+
+\subsection{QAOA}
+\begin{table}[h]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\tabqaoa
+\caption{QAOA vs classical heuristics, 30 instances, $m=12$, $k=5$. Quality: $1$ = optimal, random feasible $\approx0.5$. ``Best of 100 shots'' is the best sample among 100 measurements.}
+\end{table}
+\begin{figure}[h]\centering\includegraphics[width=.9\textwidth]{../figures/qaoa_depth.pdf}\caption{Solution quality vs QAOA depth.}\end{figure}
+\input{qaoa_text.tex}
+
+%=====================================================================
+\section{Discussion}
+%=====================================================================
+\paragraph{Comparison with the claims of the review.}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule Algorithm & Reported in the review & This study (simulation)\\\midrule
+QTA & up to 46.6\% / 26.8\% faster than SA on 2 SBRT cases \cite{pakela2020} & No reliable speed-up; SA better in final energy on both synthetic cases\\
+QSVM & +5--9 pp AUC (ADME-Tox), +3.7\% (drug--target) & Never above tuned RBF-SVM; gap grows with qubits\\
+Hybrid QCNN & 0.93 vs 0.88 accuracy \cite{ajlouni2023} & Parity at $n\le20$, $\sim1$ pp below CNN at larger $n$; ``advantage'' appears only against an under-sized baseline\\
+VQE & chemical accuracy for small active spaces & Exact for 2 electrons (by construction); $\sim10^5$ shots needed for $\approx1$~mHa\\
+QAOA & converges on hardware; correct dose ordering \cite{rahimi2026} & see above; below SA and greedy\\\bottomrule
+\end{tabularx}
+\end{center}
+These results are \emph{not} a refutation of the cited studies: their datasets, baselines and problem sizes differ from ours, and several (QTA, QCNN) are different implementations of the same idea.
+What they do show is that the headline effect sizes are sensitive to baseline strength, hyper-parameter budget and the data distribution -- exactly the confounds the review's risk-of-bias analysis identifies --
+and that a matched-budget classical comparison should be the default in QML papers.
+
+\paragraph{Consistency with theory.} Quantum-kernel advantage requires data structure that is hard for classical kernels \cite{huang2021}; the Breast Cancer data are nearly linearly separable.
+QAOA at $p\le4$ on a 12-variable problem is expected to be weak versus classical heuristics \cite{farhi2014,hadfield2019}. QCNNs avoid barren plateaus \cite{pesah2021}, in contrast with generic variational circuits \cite{mcclean2018}, which is why training was stable here.
+
+\paragraph{Limitations.}
+(1) Simulations only; noise is emulated for QSVM and VQE only. (2) Small instances; scaling behaviour is untested. (3) Non-medical stand-in for QCNN and synthetic phantom for QTA/QAOA, so clinical
+transfer is unproven. (4) Our QTA uses a simplified width schedule; a better schedule might recover the reported speed-up. (5) A single feature map and ansatz per method; other choices could change rankings.
+(6) Many comparisons were run; we report all of them, but nominal $p$-values are uncorrected.
+
+\paragraph{Next steps.} Repeat the QCNN experiment on BreastMNIST/PathMNIST (loader provided), run the VQE and QAOA circuits on real hardware or a vendor noise model, extend QSVM to a second clinical tabular dataset,
+and implement the clinical SBRT cases for QTA when data are available.
+
+\section{Reproducibility}
+Everything is reproduced by \texttt{run\_all.sh} (about 25 minutes on two CPU cores): code in \texttt{src/}, raw JSON in \texttt{results/}, tests in \texttt{tests/}, this paper in \texttt{paper/}. Seeds are fixed; package versions are in \texttt{requirements.txt}.
+
+\begin{thebibliography}{99}\small
+\bibitem{zorlu2026} G.~Zorlu and C.~\c{C}olak, ``Quantum computing, quantum machine learning, and quantum mechanical principles in medical physics: a PRISMA 2020-compliant systematic review,'' \emph{ODU Med.\ J.}, vol.~13, no.~2, pp.~112--131, 2026.
+\bibitem{pakela2020} J.~M. Pakela \emph{et al.}, ``Quantum-inspired algorithm for radiotherapy planning optimization,'' \emph{Med.\ Phys.}, vol.~47, no.~1, pp.~5--18, 2020, doi:10.1002/mp.13840.
+\bibitem{kirkpatrick1983} S.~Kirkpatrick, C.~D. Gelatt, and M.~P. Vecchi, ``Optimization by simulated annealing,'' \emph{Science}, vol.~220, pp.~671--680, 1983.
+\bibitem{havlicek2019} V.~Havl\'{\i}\v{c}ek \emph{et al.}, ``Supervised learning with quantum-enhanced feature spaces,'' \emph{Nature}, vol.~567, pp.~209--212, 2019, doi:10.1038/s41586-019-0980-2.
+\bibitem{schuld2019} M.~Schuld and N.~Killoran, ``Quantum machine learning in feature Hilbert spaces,'' \emph{Phys.\ Rev.\ Lett.}, vol.~122, p.~040504, 2019.
+\bibitem{rebentrost2014} P.~Rebentrost, M.~Mohseni, and S.~Lloyd, ``Quantum support vector machine for big data classification,'' \emph{Phys.\ Rev.\ Lett.}, vol.~113, p.~130503, 2014.
+\bibitem{huang2021} H.-Y. Huang \emph{et al.}, ``Power of data in quantum machine learning,'' \emph{Nat.\ Commun.}, vol.~12, p.~2631, 2021.
+\bibitem{shaydulin2022} R.~Shaydulin and S.~M. Wild, ``Importance of kernel bandwidth in quantum machine learning,'' \emph{Phys.\ Rev.\ A}, vol.~106, p.~042407, 2022.
+\bibitem{street1993} W.~N. Street, W.~H. Wolberg, and O.~L. Mangasarian, ``Nuclear feature extraction for breast tumor diagnosis,'' in \emph{Proc.\ SPIE}, vol.~1905, pp.~861--870, 1993.
+\bibitem{cong2019} I.~Cong, S.~Choi, and M.~D. Lukin, ``Quantum convolutional neural networks,'' \emph{Nat.\ Phys.}, vol.~15, pp.~1273--1278, 2019, doi:10.1038/s41567-019-0648-8.
+\bibitem{ajlouni2023} N.~Ajlouni \emph{et al.}, ``Medical image diagnosis based on adaptive hybrid quantum CNN,'' \emph{BMC Med.\ Imaging}, vol.~23, p.~126, 2023.
+\bibitem{pesah2021} A.~Pesah \emph{et al.}, ``Absence of barren plateaus in quantum convolutional neural networks,'' \emph{Phys.\ Rev.\ X}, vol.~11, p.~041011, 2021.
+\bibitem{mcclean2018} J.~R. McClean \emph{et al.}, ``Barren plateaus in quantum neural network training landscapes,'' \emph{Nat.\ Commun.}, vol.~9, p.~4812, 2018.
+\bibitem{peruzzo2014} A.~Peruzzo \emph{et al.}, ``A variational eigenvalue solver on a photonic quantum processor,'' \emph{Nat.\ Commun.}, vol.~5, p.~4213, 2014.
+\bibitem{romero2018} J.~Romero \emph{et al.}, ``Strategies for quantum computing molecular energies using the unitary coupled cluster ansatz,'' \emph{Quantum Sci.\ Technol.}, vol.~4, p.~014008, 2018.
+\bibitem{mcardle2020} S.~McArdle, S.~Endo, A.~Aspuru-Guzik, S.~C. Benjamin, and X.~Yuan, ``Quantum computational chemistry,'' \emph{Rev.\ Mod.\ Phys.}, vol.~92, p.~015003, 2020.
+\bibitem{farhi2014} E.~Farhi, J.~Goldstone, and S.~Gutmann, ``A quantum approximate optimization algorithm,'' arXiv:1411.4028, 2014.
+\bibitem{hadfield2019} S.~Hadfield \emph{et al.}, ``From the quantum approximate optimization algorithm to a quantum alternating operator ansatz,'' \emph{Algorithms}, vol.~12, no.~2, p.~34, 2019.
+\bibitem{rahimi2026} R.~Rahimi \emph{et al.}, ``Quantum computing for radiation therapy optimization,'' \emph{Med.\ Phys.}, vol.~53, no.~1, p.~e70269, 2026 (as cited in \cite{zorlu2026}; not independently verified).
+\bibitem{bergholm2018} V.~Bergholm \emph{et al.}, ``PennyLane: automatic differentiation of hybrid quantum-classical computations,'' arXiv:1811.04968, 2018.
+\bibitem{sun2018} Q.~Sun \emph{et al.}, ``PySCF: the Python-based simulations of chemistry framework,'' \emph{WIREs Comput.\ Mol.\ Sci.}, vol.~8, p.~e1340, 2018.
+\bibitem{pedregosa2011} F.~Pedregosa \emph{et al.}, ``Scikit-learn: machine learning in Python,'' \emph{J.\ Mach.\ Learn.\ Res.}, vol.~12, pp.~2825--2830, 2011.
+\bibitem{paszke2019} A.~Paszke \emph{et al.}, ``PyTorch: an imperative style, high-performance deep learning library,'' in \emph{Adv.\ Neural Inf.\ Process.\ Syst.}~32, 2019.
+\bibitem{kingma2014} D.~P. Kingma and J.~Ba, ``Adam: a method for stochastic optimization,'' arXiv:1412.6980, 2014.
+\bibitem{alpaydin1998} E.~Alpaydin and C.~Kaynak, ``Optical recognition of handwritten digits,'' UCI Machine Learning Repository, 1998.
+\bibitem{yang2023} J.~Yang \emph{et al.}, ``MedMNIST v2 -- a large-scale lightweight benchmark for 2D and 3D biomedical image classification,'' \emph{Sci.\ Data}, vol.~10, p.~41, 2023.
+\end{thebibliography}
+\end{document}
