@@ -2,6 +2,11 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
+## Authors
+
+- Abderrahmane Boudaoud
+- Ismail Abdelaziz Ahmed Bourahla
+
 This repository re-implements five quantum-inspired or quantum algorithm families and compares them with tuned classical baselines under matched experimental protocols:
 
 - **QTA**: quantum-inspired tunnel annealing versus simulated annealing
@@ -99,6 +104,21 @@ python qcnn.py --dataset breastmnist \
 ```
 
 This requires `data/breastmnist.npz`. Download the NPZ file from [MedMNIST](https://medmnist.com/) and place it at `data/breastmnist.npz`.
+
+## Datasets and references
+
+### Used in the experiments
+
+- **Breast Cancer Wisconsin (Diagnostic)**: used for the QSVM. It is available directly through `sklearn.datasets.load_breast_cancer()`. The original UCI dataset is [Breast Cancer Wisconsin (Diagnostic)](https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic).
+- **Optical Recognition of Handwritten Digits**: used as the non-medical QCNN stand-in. It is available directly through `sklearn.datasets.load_digits()`. The original UCI dataset is [Optical Recognition of Handwritten Digits](https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits). scikit-learn bundles the 1,797-sample test portion of this dataset.
+
+### Optional medical images
+
+These datasets were not used in the reported results because the download host was blocked in the experiment environment:
+
+- [MedMNIST](https://medmnist.com/), including BreastMNIST
+- [MedMNIST code and download instructions](https://github.com/MedMNIST/MedMNIST)
+- [MedMNIST v2 Zenodo data record](https://zenodo.org/records/6496656)
 
 ## Experimental protocol
 

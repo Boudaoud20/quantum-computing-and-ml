@@ -9,6 +9,8 @@
 \usepackage{graphicx}
 \usepackage{caption}
 \usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
 \usepackage[hidelinks,colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
 \captionsetup{font=small,labelfont=bf}
 \setlist{itemsep=2pt,topsep=4pt}
@@ -19,7 +21,7 @@
 
 \title{\textbf{Re-implementing and Stress-testing Quantum Algorithms\\from the Medical-Physics Literature:\\
 QTA, QSVM, Hybrid QCNN, VQE and QAOA against Matched Classical Baselines}}
-\author{}
+\author{Abderrahmane Boudaoud \and Ismail Abdelaziz Ahmed Bourahla}
 \date{November 2026}
 
 \begin{document}
@@ -95,11 +97,32 @@ and no post-filter. Hence this tests the \emph{acceptance rule}, not the clinica
 Since no certified optimum exists for a non-convex problem, speed is measured as iterations to reach within 10\%/25\% of the best
 energy found by any run.
 
+\begin{algorithm}[h]\scriptsize
+\caption{Quantum tunnel annealing and matched simulated annealing}
+\begin{algorithmic}[1]
+\Require Initial weights $x$, iterations $N$, schedule parameter $\Gamma_0$, barrier width $w$
+\State Construct the dose-influence matrix and initialise $x$ randomly
+\State $x^\star \gets x$, $E^\star \gets E(x)$
+\For{$t=1,\ldots,N$}
+  \State Choose a beamlet and propose a non-negative weight change $\Delta x$
+  \State $x' \gets x+\Delta x$
+  \State $\Delta E \gets E(x')-E(x)$
+  \State $\Gamma \gets \Gamma_0(1-\ln t/\ln N)$
+  \State $p \gets \exp(-\Delta E/T)$ for SA or $\exp(-w\sqrt{\Delta E}/\Gamma)$ for QTA
+  \If{$\Delta E\le 0$ or $\mathrm{Uniform}(0,1)<p$}
+    \State $x\gets x'$
+  \EndIf
+  \State Update $x^\star$, $E^\star$ if the current objective improves
+\EndFor
+\State \Return $x^\star$
+\end{algorithmic}
+\end{algorithm}
+
 \subsection{Quantum-kernel SVM}
 \textbf{Source.} Havl\'{\i}\v{c}ek et al.\ \cite{havlicek2019}, Schuld and Killoran \cite{schuld2019}, Rebentrost et al.\ \cite{rebentrost2014}.
 Feature map: two repetitions of Hadamards followed by $\exp\!\big(i\sum_i x_iZ_i+i\sum_{i<j}(\pi-x_i)(\pi-x_j)Z_iZ_j\big)$;
 kernel $K(x,x')=|\langle\phi(x)|\phi(x')\rangle|^2$.
-\textbf{Data.} Breast Cancer Wisconsin (Diagnostic) \cite{street1993}, 569 samples, 30 features (public, bundled with scikit-learn \cite{pedregosa2011}).
+\textbf{Data.} Breast Cancer Wisconsin (Diagnostic) \cite{street1993,uci_wdbc}, 569 samples, 30 features (public, bundled with scikit-learn \cite{pedregosa2011}).
 Standardise $\to$ PCA to $q\in\{4,6,8\}$ components (= qubits) $\to$ min--max to $[0,1]$ $\to$ multiply by a bandwidth $s\pi$ \cite{shaydulin2022},
 $s\in\{0.05,0.1,0.25,0.5,1,2\}$ chosen by inner CV together with $C$. Train sizes $\{16,32,64,128,398\}$; 20 stratified 70/30 splits.
 \textbf{Baselines} receive the same $q$-dimensional PCA features: RBF-SVM (6$\times$5 grid), linear SVM, and a 30-feature RBF-SVM for reference.
@@ -107,15 +130,53 @@ We also emulate finite sampling (Binomial noise on kernel entries; $10^2$--$10^4
 $g(K_C\|K_Q)$ of Huang et al.\ \cite{huang2021} (training sizes $\le 200$ only).
 Kernels are exact statevector simulation, verified against a PennyLane circuit.
 
+\begin{algorithm}[h]\scriptsize
+\caption{Quantum-kernel SVM experiment}
+\begin{algorithmic}[1]
+\Require Data $X,y$, qubit count $q$, bandwidth $s$, SVM penalty $C$
+\State Standardise $X$, then project it with PCA to $q$ dimensions
+\State Scale the projected features to $[0,1]$ and map $x\gets s\pi x$
+\State Initialise $\ket{\psi(x)}\gets\ket{0}^{\otimes q}$
+\For{$r=1,2$}
+  \State Apply Hadamards to all qubits
+  \State Apply one-qubit phases $\exp(i x_i Z_i)$
+  \State Apply pair phases $\exp(i(\pi-x_i)(\pi-x_j)Z_iZ_j)$
+\EndFor
+\State $K(x,x')\gets |\langle\psi(x)|\psi(x')\rangle|^2$
+\State Optionally replace $K$ by a binomial-shot estimate
+\State Project $K$ to the positive semidefinite cone
+\State Tune $C,s$ and classical baselines by inner training-fold cross-validation
+\State Train the QSVM and baselines; evaluate with ROC-AUC
+\end{algorithmic}
+\end{algorithm}
+
 \subsection{Hybrid QCNN}
 \textbf{Source.} QCNN architecture of Cong et al.\ \cite{cong2019} with amplitude embedding and hybrid read-out in the spirit of Ajlouni et al.\ \cite{ajlouni2023}
 (a simplified re-implementation, \emph{not} their circuit). 64 pixels are amplitude-embedded into 6 qubits; a convolution block (RY layer, CNOT chain, RY layer);
 pooling by controlled-RY from qubits $2k{+}1\to 2k$; a second convolution on the 3 survivors; $\langle Z\rangle$ of the 3 qubits fed to a classical linear read-out
 (25 trainable parameters). Real amplitudes only (RY, CNOT), full-batch Adam \cite{kingma2014}, 150 epochs, exact autograd simulation in PyTorch \cite{paszke2019}.
 \textbf{Baselines:} CNN with 2 channels (53 params) and 8 channels (209), MLP with 2 (133) and 16 (1057) hidden units, all trained identically.
-\textbf{Data.} \emph{Not medical}: scikit-learn's 8$\times$8 handwritten digits (3 vs 5) \cite{alpaydin1998}, because the MedMNIST \cite{yang2023} host was unreachable from the sandbox.
+\textbf{Data.} \emph{Not medical}: scikit-learn's 8$\times$8 handwritten digits (3 vs 5) \cite{alpaydin1998,uci_digits}, because the MedMNIST \cite{yang2023,medmnist,medmnist_repo,medmnist_zenodo} host was unreachable from the sandbox.
 The repository contains a loader for BreastMNIST so that the identical experiment can be repeated on a medical image set.
 Train sizes $\{10,20,50,100,200\}$, 15 stratified seeds.
+
+\begin{algorithm}[h]\scriptsize
+\caption{Hybrid amplitude-embedded QCNN}
+\begin{algorithmic}[1]
+\Require Image $x\in\mathbb R^{64}$, six-qubit circuit parameters $\theta$
+\State $x\gets x/\lVert x\rVert_2$
+\State Initialise $\ket{\psi}\gets\sum_{i=0}^{63}x_i\ket{i}$ on six qubits
+\State Apply RY, CNOT, and RY gates in the first convolution block
+\For{$k=0,1,2$}
+  \State Apply controlled-RY on qubit $2k$, controlled by qubit $2k+1$
+\EndFor
+\State Apply a second convolution on the surviving qubits $\{0,2,4\}$
+\State $z_k\gets\langle Z_k\rangle$ for $k\in\{0,2,4\}$
+\State $f(x;\theta)\gets w^\top z+b$
+\State Optimise $\theta,w,b$ with full-batch Adam and binary cross-entropy
+\State Train matched CNN and MLP baselines on the same folds
+\end{algorithmic}
+\end{algorithm}
 
 \subsection{VQE}
 \textbf{Source.} Peruzzo et al.\ \cite{peruzzo2014}; UCCSD ansatz \cite{romero2018}; review \cite{mcardle2020}. STO-3G basis, Jordan--Wigner qubit Hamiltonians from PennyLane.
@@ -125,6 +186,24 @@ Optimiser L-BFGS-B with analytic gradients; for noisy runs COBYLA. Noise study a
 evaluated noiselessly) and per-qubit depolarising noise on a density-matrix simulator.
 \textbf{Chemical accuracy} is 1~kcal/mol $=1.594$~mHa. (The review quotes ``$\sim$1.6 kJ/mol'', which is a unit slip.)
 
+\begin{algorithm}[h]\scriptsize
+\caption{UCCSD-VQE for molecular Hamiltonians}
+\begin{algorithmic}[1]
+\Require Molecule, bond length $R$, basis STO-3G
+\State Construct the fermionic Hamiltonian and convert it with Jordan--Wigner
+\State Build Hartree--Fock, single, and double excitation lists
+\State Initialise the circuit from the Hartree--Fock state
+\State Randomly initialise UCCSD parameters $\theta$
+\While{not converged}
+  \State Prepare the UCCSD state $U(\theta)\ket{\mathrm{HF}}$
+  \State Measure $E(\theta)=\langle U(\theta)\ket{\mathrm{HF}}|H|U(\theta)\ket{\mathrm{HF}}\rangle$
+  \State Update $\theta$ with L-BFGS-B and analytic gradients, or COBYLA for noisy runs
+\EndWhile
+\State Evaluate the final state without noise or shot sampling
+\State Compare against Hartree--Fock, CCSD, and FCI energies
+\end{algorithmic}
+\end{algorithm}
+
 \subsection{QAOA for beam selection}
 \textbf{Source.} QAOA \cite{farhi2014}; Hamming-weight-preserving ``alternating operator ansatz'' (XY mixer) \cite{hadfield2019}; QUBO formulation of beam-angle
 optimisation as in the radiotherapy literature cited by \cite{zorlu2026}.
@@ -133,6 +212,30 @@ $\lambda\cos^2(\theta_i-\theta_j)$ ($\lambda=1.5$, random jitter), and a quadrat
 \textbf{Methods.} Standard QAOA ($X$ mixer, penalty) and QAOA-XY (Dicke start, XY ring mixer, no penalty needed), depth $p=1..4$, 6 COBYLA restarts, exact simulation.
 \textbf{Baselines:} SA over swap moves, greedy construction, random feasible sampling (expected quality, and best of 100 draws).
 \textbf{Metric:} quality $=(E_{\rm worst\,feasible}-E)/(E_{\rm worst\,feasible}-E_{\rm opt})$, $1$ = optimal, post-selected on feasible outputs for standard QAOA.
+
+\begin{algorithm}[h]\scriptsize
+\caption{Standard QAOA and Hamming-weight-preserving QAOA-XY}
+\begin{algorithmic}[1]
+\Require Beam count $m$, selection size $k$, depth $p$, random seed
+\State Enumerate $m$ candidate beam angles and construct the QUBO $C(x)$
+\If{standard QAOA}
+  \State Initialise $\ket{+}^{\otimes m}$ and include the cardinality penalty in $C$
+\Else
+  \State Initialise a uniform superposition over all bitstrings with Hamming weight $k$
+\EndIf
+\For{$l=1,\ldots,p$}
+  \State Apply $\exp(-i\gamma_l C)$
+  \If{standard QAOA}
+    \State Apply the transverse-field $X$ mixer
+  \Else
+    \State Apply the ring-XY mixer, preserving the Hamming weight
+  \EndIf
+\EndFor
+\State Evaluate the state using exact simulation
+\State Optimise $(\gamma,\beta)$ from several COBYLA restarts
+\State Compare solution quality with brute force, greedy, SA, and random sampling
+\end{algorithmic}
+\end{algorithm}
 
 %=====================================================================
 \section{Results}
@@ -234,6 +337,9 @@ and implement the clinical SBRT cases for QTA when data are available.
 \section{Reproducibility}
 Everything is reproduced by \texttt{run\_all.sh} (about 25 minutes on two CPU cores): code in \texttt{src/}, raw JSON in \texttt{results/}, tests in \texttt{tests/}, this paper in \texttt{paper/}. Seeds are fixed; package versions are in \texttt{requirements.txt}.
 
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{References}
 \begin{thebibliography}{99}\small
 \bibitem{zorlu2026} G.~Zorlu and C.~\c{C}olak, ``Quantum computing, quantum machine learning, and quantum mechanical principles in medical physics: a PRISMA 2020-compliant systematic review,'' \emph{ODU Med.\ J.}, vol.~13, no.~2, pp.~112--131, 2026.
 \bibitem{pakela2020} J.~M. Pakela \emph{et al.}, ``Quantum-inspired algorithm for radiotherapy planning optimization,'' \emph{Med.\ Phys.}, vol.~47, no.~1, pp.~5--18, 2020, doi:10.1002/mp.13840.
@@ -261,5 +367,10 @@ Everything is reproduced by \texttt{run\_all.sh} (about 25 minutes on two CPU co
 \bibitem{kingma2014} D.~P. Kingma and J.~Ba, ``Adam: a method for stochastic optimization,'' arXiv:1412.6980, 2014.
 \bibitem{alpaydin1998} E.~Alpaydin and C.~Kaynak, ``Optical recognition of handwritten digits,'' UCI Machine Learning Repository, 1998.
 \bibitem{yang2023} J.~Yang \emph{et al.}, ``MedMNIST v2 -- a large-scale lightweight benchmark for 2D and 3D biomedical image classification,'' \emph{Sci.\ Data}, vol.~10, p.~41, 2023.
+\bibitem{uci_wdbc} UCI Machine Learning Repository, ``Breast Cancer Wisconsin (Diagnostic),'' DOI:10.24432/C5DW2B, 1993, \url{https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic}.
+\bibitem{uci_digits} UCI Machine Learning Repository, ``Optical Recognition of Handwritten Digits,'' 1998, \url{https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits}.
+\bibitem{medmnist} MedMNIST, ``MedMNIST v2: Medical Image Datasets,'' \url{https://medmnist.com}.
+\bibitem{medmnist_repo} MedMNIST contributors, ``MedMNIST code and download instructions,'' \url{https://github.com/MedMNIST/MedMNIST}.
+\bibitem{medmnist_zenodo} J.~Yang \emph{et al.}, ``MedMNIST v2,'' Zenodo record 6496656, 2022, \url{https://zenodo.org/records/6496656}.
 \end{thebibliography}
 \end{document}
