@@ -43,8 +43,8 @@ for key, c in s["runs"].items():
     d = c["QSVM_vs_SVM-rbf"]
     rows.append(f"{nq} & {n} & {f(c['QSVM-exact']['auc_mean'])} & {f(c['SVM-rbf']['auc_mean'])} & {f(c['SVM-linear']['auc_mean'])} & "
                 f"{d['delta_auc']:+.3f} & {pfmt(d['wilcoxon_p'])} & {100*d['qsvm_wins']:.0f}\\% & "
-                f"{f(c['QSVM-1000shots']['auc_mean'])} & {'--' if c['geometric_difference_mean']!=c['geometric_difference_mean'] else f(c['geometric_difference_mean'],1)}\\\\")
-tabs.append(("qsvm", "\\begin{tabular}{rrcccrrrcc}\\toprule $q$ & $n_{\\rm train}$ & QSVM & RBF-SVM & Lin-SVM & $\\Delta$AUC & $p$ & QSVM wins & QSVM (10$^3$ shots) & $g(K_C\\|K_Q)$\\\\\\midrule\n"
+                f"{f(c['QSVM-1000shots']['auc_mean'])}\\\\")
+tabs.append(("qsvm", "\\begin{tabular}{rrcccrrrc}\\toprule $q$ & $n_{\\rm train}$ & QSVM & RBF-SVM & Lin-SVM & $\\Delta$AUC & $p$ & QSVM wins & QSVM (10$^3$ shots)\\\\\\midrule\n"
              + "\n".join(rows) + "\n\\bottomrule\\end{tabular}"))
 
 # ---------------- QCNN
